@@ -1,11 +1,264 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>WHAM</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WHAM · When Actions Matter</title>
+<meta name="description" content="WHAM probes a learned world model with interventions do(A=a) to find the states where the action choice changes the future, and propagates value across the long gaps between them. NeurIPS 2026.">
+<meta property="og:title" content="When Actions Matter: Causal Affordances for Long-Horizon Credit Assignment in World Models">
+<meta property="og:description" content="Causal affordance, bottleneck states and a bottleneck critic: long-horizon credit assignment for world-model agents. NeurIPS 2026.">
+<meta property="og:image" content="https://wham-rl.github.io/assets/img/og.png">
+<meta property="og:url" content="https://wham-rl.github.io/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/sprites/crafter/diamond.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;600&family=Silkscreen&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<link rel="stylesheet" href="static/css/style.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </head>
 <body>
-    <h1>Hello WHAM</h1>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="wordmark" href="#top"><b>W</b>HAM</a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#abstract">Abstract</a>
+      <a href="#results">Results</a>
+      <a href="#model">Model</a>
+      <a href="#interventions">Interventions</a>
+      <a href="#bottlenecks">Bottlenecks</a>
+      <a href="#vignettes">Vignettes</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+    <button class="theme-btn" id="theme-btn" type="button" aria-label="Toggle dark mode">Theme</button>
+  </div>
+</header>
+
+<main id="top">
+<!-- ============================================================ hero -->
+<section class="hero wrap">
+  <span class="venue"><i></i>NeurIPS 2026</span>
+  <h1><span class="w">Wh</span>en <span class="w">A</span>ctions <span class="w">M</span>atter</h1>
+  <p class="subtitle">Causal Affordances for Long-Horizon Credit Assignment in World Models</p>
+  <div class="authors">
+    <div>Pradeep Kr. Banerjee<sup>*</sup> &nbsp;·&nbsp; Frank Röder<sup>*</sup> &nbsp;·&nbsp; Nihat Ay</div>
+    <div class="aff"><a href="https://www.tuhh.de/dsf">Institute for Data Science Foundations</a>, Hamburg University of Technology, Hamburg, Germany &nbsp;·&nbsp; <sup>*</sup>equal contribution</div>
+  </div>
+  <div class="links">
+    <a class="btn" href="https://openreview.net/forum?id=71oPZLHKsN">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>OpenReview</a>
+    <a class="btn ghost" href="https://github.com/frankroeder/WHAM">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg>Code (coming soon)</a>
+    <a class="btn ghost" href="#bibtex">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 7h4v4H8v3M14 7h4v4h-3v3"/></svg>BibTeX</a>
+  </div>
+</section>
+
+<!-- ============================================================ abstract -->
+<section class="wrap" id="abstract">
+  <p class="eyebrow">Abstract</p>
+  <div class="prose">
+    <p>Long-horizon tasks require identifying which past decisions actually mattered for distant outcomes. In deep achievement chains, a single early decision can determine success hundreds of steps later, far beyond the reach of short-horizon imagination. We introduce WHAM, a world model agent for causal credit assignment in long-horizon tasks. WHAM ascends Pearl's causal hierarchy within a learned world model to identify decision-critical bottleneck states, prioritizes replay and imagination around them, and propagates value through sparse bottleneck chains using replay-derived returns. A hierarchical bottleneck critic bridges credit across hundreds of timesteps with provably controlled error. On Crafter, WHAM achieves 68.9% (+9.6 points over a state-of-the-art baseline), with gains concentrated on the deepest links of the achievement chain: diamond collection rises 41× to 12.2% with the central estimate exceeding the reported human expert rate (12.0%). Long-horizon credit flows where actions shape distant outcomes.</p>
+  </div>
+</section>
+
+<!-- ============================================================ teaser: live episode -->
+<section class="wrap block-sm" aria-labelledby="teaser-cap">
+  <div class="card player" id="hero-player">
+    <div class="left">
+      <div class="frame" id="hero-frame">
+        <canvas class="px" id="hero-canvas" width="144" height="144" aria-label="Crafter frame of the WHAM agent"></canvas>
+        <div class="hud"><span id="hero-t">t 0</span><span id="hero-state">routine</span></div>
+        <span class="tag" id="hero-act">noop</span>
+      </div>
+      <div class="controls">
+        <button class="ctl" id="hero-play" type="button" aria-pressed="false">Play</button>
+        <button class="ctl" id="hero-next" type="button" title="Jump to the next bottleneck (B)">Next bottleneck</button>
+        <div class="seg" id="hero-speed" role="group" aria-label="Speed">
+          <button type="button" data-v="0.5">0.5×</button><button type="button" data-v="1" aria-pressed="true">1×</button><button type="button" data-v="2">2×</button>
+        </div>
+        <div class="seg" id="hero-view" role="group" aria-label="View">
+          <button type="button" data-v="hires" aria-pressed="true" title="The game, rendered at high resolution">Game</button><button type="button" data-v="real" title="The 64×64 image the agent receives">Agent input <i>o<sub>t</sub></i></button><button type="button" data-v="recon" title="Decoded by the world model from its state s_t = (z_t, h_t)">Model's view <i>ô<sub>t</sub></i></button>
+        </div>
+      </div>
+    </div>
+    <div class="right">
+      <svg class="chart" id="hero-chart" viewBox="0 0 720 488" role="img" aria-label="Episode timeline: achievements, bottleneck score and bottleneck value"></svg>
+      <div class="ticker" id="hero-ticker"></div>
+    </div>
+  </div>
+  <p class="figcap" id="teaser-cap"><span class="fig">Figure 1.</span> <b>WHAM collects a diamond in <span data-fill="diamond-t">339</span> steps.</b>
+    An evaluation episode of WHAM, replayed through its world model.
+    Top: each achievement at the step it is first unlocked, by tech-tree depth.
+    Middle: the bottleneck score <span class="math">\(B(t)\)</span> at every stride point (every 4th step), which is large where the causal affordance <span class="math">\(I_2^{\mathrm{dist}}\)</span> is high and stands out from its neighborhood (Eq. 5, scaled by the learned boundary head); <span class="key"></span>red marks the bottleneck states above the agent's running threshold (dashed).
+    Bottom: the bottleneck critic <span class="math">\(V_\chi\)</span> estimates the reward still ahead, so it falls as the achievement chain is used up.
+    Drag on the chart to scrub; <span class="kbd">space</span> plays, <span class="kbd">←</span><span class="kbd">→</span> step, <span class="kbd">B</span> jumps to the next bottleneck.
+    Video: <a href="assets/video/teaser.mp4">MP4</a>, <a href="assets/video/teaser.webm">WebM</a>.</p>
+</section>
+
+<!-- ============================================================ tl;dr -->
+<section class="wrap">
+  <div class="tldr">
+    <div><h4>Key question</h4><p>Which past decision made a reward possible hundreds of steps later, far beyond what a 15-step imagined rollout can see?</p></div>
+    <div><h4>Idea</h4><p>Ask the world model. Intervene on the action, <span class="math">\(\mathrm{do}(A=a)\)</span>, and see whether the predicted return distribution moves. Where it moves, the action matters; those states form a short chain along which a bottleneck critic carries value.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ results -->
+<section class="wrap block" id="results">
+  <p class="eyebrow">Results on Crafter</p>
+  <div class="card figure" style="padding:16px">
+    <svg class="chart" id="res-curves" viewBox="0 0 1060 262" role="img" aria-label="Learning curves for score, iron pickaxe and diamond"></svg>
+  </div>
+  <p class="figcap"><span class="fig">Figure 2.</span> <b>WHAM against EMERALD over training</b> on Craftax-Classic, with the same base architecture, training budget and evaluation protocol. Lines show the interquartile mean over 10 seeds per method, shaded regions the minimum and maximum across seeds. The score is Crafter's geometric mean of the 22 success rates, <span class="math">\(S = \exp\big(\tfrac{1}{22}\sum_i \ln(1 + s_i)\big) - 1\)</span>. The gains sit at the deep end of the tech tree: the iron-pickaxe rate rises from 51.0% to 81.5% and the diamond rate from 0.3% to 12.2%, with the central estimate above the reported human expert rate of 12.0% (dashed). Up to depth 4 the mean change per depth stays within ±2.7 points.</p>
+  <details class="card fold">
+    <summary>All 22 achievements</summary>
+    <div class="table-wrap"><table class="results" id="res-table"></table></div>
+    <p class="figcap">Success rates in % after 10M environment steps; WHAM and EMERALD as interquartile mean with 95% bootstrap confidence interval over 10 seeds. Human, DreamerV3 and Δ-IRIS as reported by Burchi and Timofte (2025).</p>
+  </details>
+  <details class="card fold" id="techtree">
+    <summary>Crafter's tech tree: what each achievement requires</summary>
+    <svg class="chart" id="tt-chart" viewBox="0 0 1060 438" role="img" aria-label="Requirement graph of the 22 Crafter achievements"></svg>
+    <p class="figcap">The magenta chain leads to the diamond, one achievement per depth. A side achievement hangs off the chain link that starts at its prerequisite; crafting also needs a nearby table, the iron tools a furnace too. With each item: its depth and the step at which the agent in Figure 1 first unlocked it.</p>
+  </details>
+</section>
+
+<!-- ============================================================ model -->
+<section class="wrap block" id="model">
+  <p class="eyebrow">The model</p>
+  <h2>Three questions WHAM asks its world model</h2>
+  <div class="prose">
+    <p>WHAM builds on EMERALD, a Transformer world model in the Dreamer family. An encoder turns each image into a 4×4 grid of token cells <span class="math">\(z_t\)</span> (32 categorical tokens each), a Transformer state-space model (TSSM) keeps a memory <span class="math">\(h_t\)</span> of the last 64 steps, a MaskGIT predictor imagines the next tokens, and the actor and the critic <span class="math">\(V_\psi\)</span> learn inside the model's imagination. On replayed experience, WHAM asks this model three kinds of questions, following the rungs of Pearl's ladder of causation. Their answers decide which episodes are replayed and where imagination starts.</p>
+  </div>
+  <div class="figure card levels" id="levels">
+    <div class="lv-tabs" id="lv-level" role="group" aria-label="Level of the causal question">
+      <button type="button" data-v="1" aria-pressed="true"><span class="n">1</span><span class="t"><b>Seeing</b> <i>I<sub>1</sub></i><small>What did I expect?</small></span></button>
+      <button type="button" data-v="2" aria-pressed="false"><span class="n">2</span><span class="t"><b>Doing</b> <i>I<sub>2</sub></i><small>What if I act differently?</small></span></button>
+      <button type="button" data-v="3" aria-pressed="false"><span class="n">3</span><span class="t"><b>Imagining</b> <i>I<sub>3</sub></i><small>What if the world were different?</small></span></button>
+    </div>
+    <div class="chips" id="lv-presets" aria-label="Key moments of the episode"></div>
+    <svg class="chart" id="lv-timeline" viewBox="0 0 1060 200" role="img" aria-label="The three causal signals and the replay priority over the episode; click to select a moment"></svg>
+    <div class="lv-main">
+      <svg class="pgm lv-pgm" id="lv-pgm" viewBox="0 0 470 340" role="img" aria-label="Graphical model of the selected question"></svg>
+      <div>
+        <div class="lv-panels" id="lv-panels"></div>
+        <p class="lv-read" id="lv-read"></p>
+      </div>
+    </div>
+  </div>
+  <div class="figcap lv-cap" id="lv-cap">
+    <p><span class="fig">Figure 3.</span> <b>Three questions at any moment of the episode in Figure 1.</b> Pick a level, then a moment on the timeline or a chip. The model state is <span class="math">\(s_t = (z_t, h_t)\)</span>, tokens and memory; the pills name the part of the model that computes each step.</p>
+    <ol>
+      <li data-level="1"><b>1 · Seeing, <span class="math">\(I_1\)</span>.</b> From memory alone the dynamics predictor expects the tokens <span class="math">\(p_\phi(z_t \mid h_t)\)</span>; after the image, the encoder perceives <span class="math">\(q_\phi(z_t \mid o_t)\)</span>. Their KL is the prediction surprise <span class="math">\(I_1\)</span>, shown here per token cell.</li>
+      <li data-level="2"><b>2 · Doing, <span class="math">\(I_2^{\mathrm{dist}}\)</span>.</b> Cut the policy and set the action, <span class="math">\(\mathrm{do}(A=a)\)</span>: the TSSM steps the state forward, the dynamics predictor gives the next tokens, and the critic <span class="math">\(V_\psi\)</span> the return distribution. <span class="math">\(I_2^{\mathrm{dist}}\)</span> (Eq. 3) is how far these distributions spread over the 17 actions.</li>
+      <li data-level="3"><b>3 · Imagining, <span class="math">\(I_3^{\mathrm{dist}}\)</span>.</b> A Level-3-inspired probe (partial abduction): keep the rest of the factual state, let MaskGIT redraw one 2×2 patch of token cells, step both states forward under the factual action, and compare the critic's return distributions (App. A.2.3). The small grid picks the patch.</li>
+    </ol>
+    <p>Bottom row of the timeline: the replay priority <span class="math">\(p(t)\)</span> of Eq. 4, a weighted sum of the three signals. Imagined frames are decoded from the model's tokens.</p>
+  </div>
+</section>
+
+<!-- ============================================================ interventions -->
+<section class="wrap block" id="interventions">
+  <p class="eyebrow">Causal affordance</p>
+  <h2>When does an action matter? Intervene and watch the future move</h2>
+  <div class="prose"><p>Inside the world model, WHAM sets the action, <span class="math">\(\mathrm{do}(A=a)\)</span>, rolls one step and reads the critic's return distribution, for each of the 17 actions. Where these distributions spread apart, the agent is at a decision point; where they coincide, the state is routine. Their average divergence from the mixture is the causal affordance, a Level 2 quantity: where it is small, no probed action can be much better than another inside the model (Theorem 3.2). The implementation weights all actions equally.</p></div>
+  <div class="eqcard eq">\[ I_2^{\mathrm{dist}}(s) \;=\; \sum_{a\in\mathcal{A}} \pi(a\mid s)\; D_{\mathrm{KL}}\!\Big(P_M\big(G \mid \mathrm{do}(A{=}a), S{=}s\big)\;\Big\|\;P_{M,\pi}\big(G \mid S{=}s\big)\Big) \qquad\text{(Eq. 3)}\]</div>
+  <div class="figure card explorer" id="explorer">
+    <div class="chips" id="ex-presets" aria-label="Example states"></div>
+    <svg class="chart" id="ex-timeline" viewBox="0 0 1060 92" role="img" aria-label="Causal affordance at every stride point; click to select a state"></svg>
+    <div class="stack"><svg class="ex-fan" id="ex-fan" viewBox="0 0 1060 486" role="img" aria-label="The real state, all 17 interventions and the imagined next state"></svg></div>
+    <div class="ex-bottom">
+      <div>
+        <div class="i2meter"><span class="muted">causal affordance <span class="math">\(I_2^{\mathrm{dist}}\)</span></span><span class="big" id="ex-i2">0.00</span><span class="state-pill routine" id="ex-pill">routine</span></div>
+        <svg class="chart" id="ex-dist" viewBox="0 0 520 300" role="img" aria-label="Return distributions under each intervention"></svg>
+      </div>
+      <div>
+        <p class="ex-read" id="ex-dist-cap"></p>
+        <div class="ex-dream">
+          <div class="frame"><canvas class="px" id="ex-clip" width="64" height="64" aria-label="The imagined rollout after the intervention"></canvas><div class="hud"><span id="ex-clip-k">k 1</span></div></div>
+          <div>
+            <div class="lab">And then: the policy dreams on <span id="ex-clip-lab">8 imagined steps after the intervention, decoded from the world model, for context</span></div>
+            <div class="ex-dots" id="ex-dots" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="figcap"><span class="fig">Figure 4.</span> <b>Interventions inside the learned model.</b> Left: the real state. Middle: all 17 actions; each line is as thick as the KL between the critic's return distribution after <span class="math">\(\mathrm{do}(A=a)\)</span> and the mixture over actions. Right: the next state the model imagines under the selected intervention. Below: the return distributions and the dream that follows. Click an action, a chip or the timeline.</p>
+</section>
+
+<!-- ============================================================ bottlenecks -->
+<section class="wrap block" id="bottlenecks">
+  <p class="eyebrow">Bottlenecks and coarse-graining</p>
+  <h2>From hundreds of steps to a short chain of decisions</h2>
+  <div class="prose"><p>The stride points where <span class="math">\(I_2^{\mathrm{dist}}\)</span> is high and stands out from its neighborhood become bottleneck states (Eq. 5). Each episode keeps them as an ordered chain, and the bottleneck critic <span class="math">\(V_\chi\)</span> learns to jump from one bottleneck to the next: its target is the discounted reward collected over the gap <span class="math">\(\Delta_i\)</span> to the next bottleneck, read from replay, plus the discounted value there.</p></div>
+  <div class="eqcard eq">\[ G^{\mathrm{BN}}_i = \sum_{\delta=0}^{\Delta_i-1} \gamma^{\delta}\, r_{t_i+\delta} \;+\; \gamma^{\Delta_i}\, \mathrm{sg}\big(V_\chi(s_{i+1})\big) \qquad\text{(Eq. 6)}\]</div>
+  <div class="figure card chain-card" id="chain">
+    <div class="stack"><svg class="chart" id="chain-chart" viewBox="0 0 1060 470" role="img" aria-label="An episode coarse-grained into its chain of bottleneck states, with the value targets of Eq. 6"></svg></div>
+    <div class="controls"><button class="ctl accent" id="chain-play" type="button" aria-pressed="false">Propagate value</button><span class="muted chain-read" id="chain-read"></span></div>
+  </div>
+  <p class="figcap" id="chain-cap"><span class="fig">Figure 5.</span> <b>Value flows backward along the chain.</b> Top: a second, shorter evaluation episode of the same agent, with its bottleneck states in red. Below: the same episode as a chain. Each arrow is one training pair of Eq. 6: the reward collected in between, plus the next bottleneck's value discounted over the gap. Press <b>Propagate value</b> to build the targets from the last bottleneck backward, and compare each with what <span class="math">\(V_\chi\)</span> predicts.</p>
+  <div class="prose after"><p>Rewards between bottlenecks are read from replay and bootstrapping happens only at the sparse bottleneck states, so the error at the first bottleneck of a chain is at most the sum of the links' local errors, each discounted over the gaps before it (Theorem 3.3): errors add up per bottleneck, not per step. For the states in between, a lightweight predictor <span class="math">\(W_\xi\)</span> estimates the next bottleneck, the time until it and the reward on the way, which gives a long-horizon value <span class="math">\(V^{\mathrm{long}}\)</span> from any state (Eq. 7). Actor and critic learn from its blend with the imagined <span class="math">\(\lambda\)</span>-return, <span class="math nowrap">\(V^{\mathrm{fused}} = \nu R^\lambda + (1-\nu)\,V^{\mathrm{long}}\)</span> with <span class="math">\(\nu = 0.9\)</span> (Eq. 8): credit from far beyond the 15-step imagination horizon.</p></div>
+</section>
+
+<!-- ============================================================ vignettes -->
+<section class="wrap block" id="vignettes">
+  <p class="eyebrow">Vignettes</p>
+  <h2>Decision points are not reward events</h2>
+  <div class="prose"><p>Causal affordance flags states where the next action changes the predicted future, which is not the same as where reward arrives: besides crafting milestones it detects combat decisions and survival crises. Three 64-step chunks from training, replayed frame by frame; red frames are detected bottlenecks.</p></div>
+  <div class="figure card" style="padding:16px">
+    <div class="seg vig-tabs" id="vig-tabs" role="group" aria-label="Vignette"></div>
+    <div class="vig">
+      <div><div class="frame" id="vig-frame"><canvas class="px" id="vig-canvas" width="64" height="64"></canvas><div class="hud"><span id="vig-t">t 0</span></div></div>
+        <svg class="chart" id="vig-track" viewBox="0 0 340 34" role="img" aria-label="Position in the 64-step chunk"></svg></div>
+      <div>
+        <h3 id="vig-title"></h3>
+        <ol class="vig-beats" id="vig-beats" aria-label="Bottlenecks of this chunk"></ol>
+        <p class="vig-summary" id="vig-summary"></p>
+        <div class="controls"><button class="ctl" id="vig-play" type="button" aria-pressed="true">Pause</button><button class="ctl" id="vig-step" type="button">Step</button></div>
+      </div>
+    </div>
+  </div>
+  <p class="figcap"><span class="fig">Figure 6.</span> <b>Fight or flight, interleaved chains, and the iron sword paradox</b> (paper Figures 9 to 11): the frames of the paper, rendered again by Craftax at 16 pixels per block from the game state behind each frame. Playback pauses on bottleneck frames; click a bottleneck or the track to jump.</p>
+</section>
+
+<!-- ============================================================ bibtex -->
+<section class="wrap block" id="bibtex">
+  <p class="eyebrow">Citation</p>
+  <h2>BibTeX</h2>
+  <div class="bib-wrap">
+    <button class="ctl" id="bib-copy" type="button">Copy</button>
+<pre class="bib" id="bib">@inproceedings{wham2026,
+  title     = {When Actions Matter: Causal Affordances for Long-Horizon
+               Credit Assignment in World Models},
+  author    = {Banerjee, Pradeep Kr. and R{\"o}der, Frank and Ay, Nihat},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=71oPZLHKsN}
+}</pre>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Crafter sprites from <a href="https://github.com/MichaelTMatthews/Craftax">Craftax</a> (MIT).</p>
+</footer>
+
+<div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+
+<script src="assets/data/bundle.js"></script>
+<script src="static/js/core.js"></script>
+<script src="static/js/hero.js"></script>
+<script src="static/js/results.js"></script>
+<script src="static/js/techtree.js"></script>
+<script src="static/js/levels.js"></script>
+<script src="static/js/explorer.js"></script>
+<script src="static/js/chain.js"></script>
+<script src="static/js/vignettes.js"></script>
+<script src="static/js/main.js"></script>
 </body>
 </html>
