@@ -55,8 +55,6 @@
   W.scale = (d0, d1, r0, r1) => {
     const f = v => r0 + ((v - d0) / (d1 - d0 || 1)) * (r1 - r0);
     f.inv = p => d0 + ((p - r0) / (r1 - r0 || 1)) * (d1 - d0);
-    f.domain = [d0, d1];
-    f.range = [r0, r1];
     return f;
   };
   W.niceTicks = (lo, hi, count = 5) => {
@@ -130,7 +128,6 @@
     canvas.style.width = (100 * size / vb.width) + '%';
     return canvas;
   };
-  W.blank = canvas => { const ctx = canvas.getContext('2d'); ctx.fillStyle = '#0b0f13'; ctx.fillRect(0, 0, canvas.width, canvas.height); };
 
   // Crafter metadata: achievement and action sprites (Craftax assets, MIT).
   const S = name => 'assets/sprites/crafter/' + name + '.png';
@@ -156,11 +153,6 @@
     make_wood_sword: ['wood sword', 'wood_sword'], make_stone_sword: ['stone sword', 'stone_sword'], make_iron_sword: ['iron sword', 'iron_sword'],
   };
   W.actLabel = name => (W.ACT[name] ? W.ACT[name][0] : name);
-  W.actIcon = (name, parent) => {
-    const spec = W.ACT[name];
-    if (spec && spec[1]) return W.html('img', { src: S(spec[1]), alt: '' }, parent);
-    return W.html('span', { class: 'glyph' }, parent, spec ? spec[2] : '?');
-  };
   // Plain text with _x / _{..} subscripts and ^x / ^{..} superscripts, built as DOM nodes (no innerHTML).
   W.rich = (parent, str) => {
     const re = /([_^])(\{[^}]*\}|[^\s{}()|,.;:]+?)(?=[\s{}()|,.;:]|$|[_^])/g;
@@ -174,19 +166,15 @@
     if (last < str.length) parent.appendChild(document.createTextNode(str.slice(last)));
     return parent;
   };
-  W.INV = ['health', 'food', 'drink', 'energy', 'sapling', 'wood', 'stone', 'coal', 'iron', 'diamond',
-    'wood_pickaxe', 'stone_pickaxe', 'iron_pickaxe', 'wood_sword', 'stone_sword', 'iron_sword'];
 
   // ------------------------------------------------------------------ episode helpers
-  // Bottleneck scores. 'table' (default) is the trained agent's rule: the boundary-modulated score
-  // B_dual = B (omega1 + omega2 delta_t), taken as its maximum over the replays of the episode, because a stride
-  // point enters T(ep) when it fires in any replay. 'eq5' is the raw B(t) of Eq. 5, also as its maximum over replays,
-  // so the two modes differ only by the boundary head (which can attenuate a peak, never create one).
-  W.bscore = (mode = 'table') => (mode === 'eq5' ? W.D.episode.stride_points.B_max : W.D.episode.stride_points.B_dual_max);
+  // Bottleneck scores, the trained agent's rule: the boundary-modulated score B_dual = B (omega1 + omega2 delta_t),
+  // taken as its maximum over the replays of the episode, because a stride point enters T(ep) when it fires in any replay.
+  W.bscore = () => W.D.episode.stride_points.B_dual_max;
   // Bottleneck stride indices: score above mu_B + k * sigma_B (the trained agent uses k = 1).
-  W.bottlenecks = (k = 1, mode = 'table') => {
+  W.bottlenecks = (k = 1) => {
     const E = W.D.episode, thr = E.mu_b + k * E.sigma_b;
-    return W.bscore(mode).map((v, i) => (v > thr ? i : -1)).filter(i => i >= 0);
+    return W.bscore().map((v, i) => (v > thr ? i : -1)).filter(i => i >= 0);
   };
   // The stride point the page opens on: the largest bottleneck score among states with exported probes and dreams.
   W.headline = () => {
@@ -226,7 +214,7 @@
       for (let a = 0; a < A; a++) { const d = get(s, a); for (let b = 0; b < B; b++) out[b] += d[b] / A; }
       return out;
     };
-    dists = { A, B, bins: R.bins, get, mixture };
+    dists = { B, bins: R.bins, get, mixture };
     return dists;
   };
 

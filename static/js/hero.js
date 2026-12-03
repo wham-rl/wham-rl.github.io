@@ -83,7 +83,7 @@
       W.svg('line', { x1: 0, x2: 14, y1: 17, y2: 17, stroke: W.css('--faint'), 'stroke-width': 1.5 }, lg);
       W.text(lg, 18, 21, 'V_ψ critic', { class: 'lbl halo' });
       W.svg('rect', { class: 'hit', x: 52, y: -16, width: 656, height: 468 }, g);
-      update(false);
+      update();
     }
 
     // ---------------------------------------------------------------- frame + HUD
@@ -94,7 +94,7 @@
       return bns.includes(s) && t - sp.t[s] < E.stride ? 'bottleneck' : 'routine';
     }
 
-    function update(redrawFrame = true) {
+    function update() {
       const sheet = sheets[view];
       if (sheet) W.draw(canvas, sheet, cur);
       tEl.textContent = 't ' + cur;
@@ -117,7 +117,6 @@
         playhead.setAttribute('x1', x(cur)); playhead.setAttribute('x2', x(cur));
         phLabel.setAttribute('x', W.clamp(x(cur), 70, 690)); phLabel.textContent = 't = ' + cur;
       }
-      if (!redrawFrame) return;
     }
 
     // ---------------------------------------------------------------- playback

@@ -66,7 +66,7 @@
     const fan = W.$('#ex-fan');
     const NX = 432, NW = 226, NH = 22, ROW = 26.5, FS = 300, LX = 20, RX = 1040 - FS, FY = 92;
     const rowY = i => 24 + i * ROW;
-    const realFrame = W.frameOver(fan, LX, FY, FS, 'ring'), nextFrame = W.frameOver(fan, RX, FY, FS, 'ring-sel');
+    const realFrame = W.frameOver(fan, LX, FY, FS), nextFrame = W.frameOver(fan, RX, FY, FS, 'ring-sel');
     function drawFan() {
       W.clear(fan);
       const g = W.svg('g', {}, fan);

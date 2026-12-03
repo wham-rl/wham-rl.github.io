@@ -125,8 +125,8 @@
       if (rect) W.svg('rect', { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: kind.startsWith('det') ? 4 : 9 }, g);
       else W.svg('circle', { cx, cy, r }, g);
       W.svgRich(W.svg('text', { x: cx, y: cy }, g), text);
-      // caption below the node, or above it with opt.above, or at an explicit height opt.capY
-      const capY = opt.capY ?? (opt.above ? cy - (rect ? h / 2 : r) - 8 : cy + (rect ? h / 2 : r) + 16);
+      // caption below the node, or above it with opt.above
+      const capY = opt.above ? cy - (rect ? h / 2 : r) - 8 : cy + (rect ? h / 2 : r) + 16;
       if (opt.cap) W.svgRich(W.svg('text', { x: cx, y: capY, class: 'elabel' }, g), opt.cap);
       nodes[id] = { cx, cy, r, w, h, rect };
     }
@@ -249,7 +249,7 @@
       const cap = W.html('div', { class: 'cap' }, box);
       W.rich(W.html('b', {}, cap), title);
       if (sub) { cap.appendChild(document.createElement('br')); W.rich(W.html('span', {}, cap), sub); }
-      return { canvas, cap, box };
+      return { canvas, box };
     }
     // Shade the 4x4 token cells of a 64x64 frame by `values` (`top` and above -> alpha 0.5) and outline `outline` = [r, c, size].
     function overlay(canvas, values, top, color, outline) {
